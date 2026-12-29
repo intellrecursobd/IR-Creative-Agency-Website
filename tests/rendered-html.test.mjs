@@ -55,6 +55,8 @@ test("renders production site metadata", async () => {
   assert.match(html, /<title>IntellRecurso Creative — Ideas with attitude\.<\/title>/i);
   assert.match(html, /id="services"/);
   assert.match(html, /id="contact"/);
+  assert.match(html, /href="\/survey\/"/);
+  assert.match(html, /Create your website/);
   assert.match(html, /gtm-bootstrap\.js/);
   assert.match(html, /GTM-N8X6PVTK/);
   assert.match(html, /href="\/survey\/privacy\.html"/);
