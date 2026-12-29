@@ -23,10 +23,11 @@ Drizzle support.
 - A new survey lead also triggers a plain-text email notification to the
   configured `LEAD_EMAIL` destination. Delivery status is stored in D1, and
   failed notifications can be retried with the same submission ID.
-- A successful submit emits the data-layer event `ir_lead_submitted` and then
-  redirects to the thank-you page. Add a Google Tag Manager custom-event trigger
-  for that event to connect ad conversion tags. The page does not load ad
-  trackers by default, and the event contains no form data.
+- The public home page and survey pages load `public/gtm-bootstrap.js`. Successful
+  main-site enquiries and survey submissions send the GA4 `generate_lead` event;
+  survey submissions also emit `ir_lead_submitted` before redirecting to the
+  thank-you page. Neither event contains form data. Mark `generate_lead` as a
+  key event in GA4 if it should count as a conversion.
 - Before launching ads, verify a real submission in D1 and confirm the privacy
   notice matches the actual retention, contact, and tracking configuration.
 

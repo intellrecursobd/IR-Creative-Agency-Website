@@ -22,6 +22,7 @@ form.addEventListener('submit', async (event) => {
     sessionStorage.removeItem('irSurveySubmissionId');
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({event: 'ir_lead_submitted'});
+    window.gtag('event', 'generate_lead');
     window.setTimeout(() => window.location.assign('thanks.html'), 300);
   } catch (error) {
     status.textContent = 'এখন ফর্ম জমা দেওয়া যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।';

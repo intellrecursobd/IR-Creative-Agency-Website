@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { setWorkerEnv } from "./cloudflare-workers-mock.mjs";
 
@@ -54,9 +55,30 @@ test("renders production site metadata", async () => {
   assert.match(html, /<title>IntellRecurso Creative — Ideas with attitude\.<\/title>/i);
   assert.match(html, /id="services"/);
   assert.match(html, /id="contact"/);
+  assert.match(html, /gtm-bootstrap\.js/);
+  assert.match(html, /GTM-N8X6PVTK/);
+  assert.match(html, /href="\/survey\/privacy\.html"/);
   assert.match(html, /STUDIO CONCEPT/);
   assert.doesNotMatch(html, /Choose your|Enter the registry|Access menu|eclipse-ticket-bg/);
   assert.doesNotMatch(html, /name=["']codex-preview["']/i);
+});
+
+test("public survey pages load GTM and emit a GA4 lead event", async () => {
+  const [surveyHtml, privacyHtml, thanksHtml, surveyScript, gtmBootstrap] =
+    await Promise.all([
+      readFile(new URL("../public/survey/index.html", import.meta.url), "utf8"),
+      readFile(new URL("../public/survey/privacy.html", import.meta.url), "utf8"),
+      readFile(new URL("../public/survey/thanks.html", import.meta.url), "utf8"),
+      readFile(new URL("../public/survey/script.js", import.meta.url), "utf8"),
+      readFile(new URL("../public/gtm-bootstrap.js", import.meta.url), "utf8"),
+    ]);
+
+  for (const html of [surveyHtml, privacyHtml, thanksHtml]) {
+    assert.match(html, /gtm-bootstrap\.js/);
+    assert.match(html, /GTM-N8X6PVTK/);
+  }
+  assert.match(surveyScript, /gtag\('event', 'generate_lead'\)/);
+  assert.match(gtmBootstrap, /GTM-N8X6PVTK/);
 });
 
 test("renders content saved by the admin editor", async () => {
