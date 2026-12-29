@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const enquiries = sqliteTable("agency_enquiries", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -13,6 +13,7 @@ export const enquiries = sqliteTable("agency_enquiries", {
   brief: text("brief").notNull(),
   status: text("status").notNull().default("new"),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  notificationSentAt: text("notification_sent_at"),
 });
 
 export const registrations = sqliteTable(
@@ -39,4 +40,46 @@ export const registrations = sqliteTable(
     uniqueIndex("registrations_email_key_unique").on(table.emailKey),
     uniqueIndex("registrations_phone_key_unique").on(table.phoneKey),
   ],
+);
+
+export const siteContent = sqliteTable("site_content", {
+  id: text("id").primaryKey(),
+  payload: text("payload").notNull(),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const adminLoginAttempts = sqliteTable("admin_login_attempts", {
+  key: text("key").primaryKey(),
+  failures: integer("failures").notNull().default(0),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const surveyLeads = sqliteTable("survey_leads", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  requestKey: text("request_key"),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  business: text("business").notNull(),
+  platform: text("platform").notNull(),
+  license: text("license").notNull().default(""),
+  social: text("social").notNull().default(""),
+  siteType: text("site_type").notNull(),
+  budget: text("budget").notNull(),
+  timeline: text("timeline").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  sheetsSyncedAt: text("sheets_synced_at"),
+  sheetsSyncError: text("sheets_sync_error"),
+  notificationSentAt: text("notification_sent_at"),
+  notificationError: text("notification_error"),
+}, (table) => [uniqueIndex("survey_leads_request_key_unique").on(table.requestKey)]);
+
+export const surveyRateLimits = sqliteTable(
+  "survey_rate_limits",
+  {
+    key: text("key").primaryKey(),
+    attempts: integer("attempts").notNull().default(1),
+    createdAt: integer("created_at").notNull().default(sql`(unixepoch())`),
+  },
+  (table) => [index("survey_rate_limits_created_at_idx").on(table.createdAt)],
 );

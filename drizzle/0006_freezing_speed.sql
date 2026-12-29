@@ -1,0 +1,1 @@
+CREATE INDEX `survey_rate_limits_created_at_idx` ON `survey_rate_limits` (`created_at`);

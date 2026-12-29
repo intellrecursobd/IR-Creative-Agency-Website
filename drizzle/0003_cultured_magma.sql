@@ -1,0 +1,1 @@
+ALTER TABLE `agency_enquiries` ADD `notification_sent_at` text;

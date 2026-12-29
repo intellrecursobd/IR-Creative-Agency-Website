@@ -4,6 +4,32 @@ A clean full-stack starter running on
 [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
 Drizzle support.
 
+## Bengali survey landing page
+
+- The campaign landing page is available at `/survey`; its supplied HTML,
+  styles, privacy notice, and thank-you page are served from `public/survey/`.
+- `POST /api/leads` validates the survey server-side and stores submissions in
+  the private `survey_leads` D1 table. There is no public read API for leads.
+- Apply the new Drizzle migration to the production D1 database before
+  publishing this route. The Cloudflare D1 binding must be named `DB`.
+- Configure `LEAD_RATE_LIMIT_SECRET` as a Cloudflare Worker secret with at least
+  32 characters. The endpoint uses it to HMAC the Cloudflare-provided client IP
+  for a 20-submission/hour limit; raw IP addresses are not stored.
+- To mirror leads to Google Sheets, deploy the Apps Script webhook and configure
+  `SHEETS_WEBHOOK_URL` and `SHEETS_WEBHOOK_TOKEN` as Worker secrets. The Worker
+  sends submissions server-to-server only after saving them in D1. A failed
+  Sheet sync leaves the private D1 copy intact and can be retried with the same
+  submission ID without duplicating either record.
+- A new survey lead also triggers a plain-text email notification to the
+  configured `LEAD_EMAIL` destination. Delivery status is stored in D1, and
+  failed notifications can be retried with the same submission ID.
+- A successful submit emits the data-layer event `ir_lead_submitted` and then
+  redirects to the thank-you page. Add a Google Tag Manager custom-event trigger
+  for that event to connect ad conversion tags. The page does not load ad
+  trackers by default, and the event contains no form data.
+- Before launching ads, verify a real submission in D1 and confirm the privacy
+  notice matches the actual retention, contact, and tracking configuration.
+
 ## Prerequisites
 
 - Node.js `>=22.13.0`

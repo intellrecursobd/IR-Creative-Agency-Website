@@ -22,6 +22,48 @@
       "when": 1794565839651,
       "tag": "0002_wooden_multiple_man",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795710866160,
+      "tag": "0003_cultured_magma",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795842736447,
+      "tag": "0004_cuddly_fantastic_four",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798526888931,
+      "tag": "0005_handy_lester",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798527013429,
+      "tag": "0006_freezing_speed",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798528779887,
+      "tag": "0007_small_gladiator",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798530639065,
+      "tag": "0008_tan_mastermind",
+      "breakpoints": true
     }
   ]
 }
