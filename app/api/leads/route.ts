@@ -14,7 +14,27 @@ const platformOptions = [
   "Facebook ও Instagram",
   "অন্যান্য",
 ];
-const licenseOptions = ["আছে", "এখনো নেই", "প্রক্রিয়াধীন"];
+const businessTypeOptions = [
+  "রেস্টুরেন্ট / ক্যাফে",
+  "অনলাইন খাবার, স্ন্যাকস / হোমমেড ফুড",
+  "সুপারশপ / মুদি দোকান",
+  "অনলাইন পোশাক / বুটিক",
+  "কসমেটিকস / স্কিনকেয়ার",
+  "জুয়েলারি / অ্যাক্সেসরিজ",
+  "বিউটি / সেলুন / পার্লার",
+  "হোম ডেকর / হ্যান্ডমেড পণ্য",
+  "ইলেকট্রনিক্স / গ্যাজেট",
+  "বই / স্টেশনারি",
+  "কোচিং / শিক্ষা",
+  "অনলাইন রিসেলিং / Facebook-Instagram শপ",
+  "অন্যান্য সার্ভিস ব্যবসা",
+  "অন্যান্য",
+];
+const domainStatusOptions = [
+  "আমার ডোমেইন আছে",
+  "ডোমেইন নেই—কিনতে হবে",
+  "নিশ্চিত নই—পরামর্শ চাই",
+];
 const siteTypeOptions = [
   "ব্যবসার পরিচিতিমূলক ওয়েবসাইট",
   "পণ্যের ক্যাটালগ ওয়েবসাইট",
@@ -23,17 +43,10 @@ const siteTypeOptions = [
   "এখনো নিশ্চিত নই",
 ];
 const budgetOptions = [
-  "৳৫,০০০-এর নিচে",
-  "৳৫,০০০–৳১০,০০০",
-  "৳১০,০০০–৳২০,০০০",
-  "৳২০,০০০-এর বেশি",
+  "৳২০,০০০–৳৩০,০০০",
+  "৳৩০,০০০–৳৫০,০০০",
+  "৳৫০,০০০-এর বেশি",
   "আগে পরামর্শ চাই",
-];
-const timelineOptions = [
-  "যত দ্রুত সম্ভব",
-  "১ মাসের মধ্যে",
-  "১–৩ মাসের মধ্যে",
-  "শুধু তথ্য নিচ্ছি",
 ];
 
 function json(data: unknown, status = 200, extraHeaders?: HeadersInit) {
@@ -197,18 +210,27 @@ export async function POST(request: Request) {
     const name = field(payload, "name", 100);
     const phone = field(payload, "phone", 18);
     const business = field(payload, "business", 120);
+    const businessType = field(payload, "business_type", 100);
     const platform = field(payload, "platform", 80);
-    const license = field(payload, "license", 40);
+    const domainStatus = field(payload, "domain_status", 80);
     const social = field(payload, "social", 250);
     const siteType = field(payload, "site_type", 100);
     const budget = field(payload, "budget", 50);
-    const timeline = field(payload, "timeline", 50);
     const notes = field(payload, "notes", 1000);
 
     if (
-      [name, phone, business, platform, license, social, siteType, budget, timeline, notes].some(
-        (value) => value === null,
-      )
+      [
+        name,
+        phone,
+        business,
+        businessType,
+        platform,
+        domainStatus,
+        social,
+        siteType,
+        budget,
+        notes,
+      ].some((value) => value === null)
     ) {
       return json({ ok: false, error: "Please check the survey field lengths." }, 400);
     }
@@ -216,12 +238,12 @@ export async function POST(request: Request) {
     const cleanName = name ?? "";
     const cleanPhone = (phone ?? "").replace(/[\s()-]/g, "");
     const cleanBusiness = business ?? "";
+    const selectedBusinessType = businessType ?? "";
     const cleanPlatform = platform ?? "";
-    const cleanLicense = license ?? "";
+    const cleanDomainStatus = domainStatus ?? "";
     const cleanSocial = social ?? "";
     const cleanSiteType = siteType ?? "";
     const cleanBudget = budget ?? "";
-    const cleanTimeline = timeline ?? "";
     const cleanNotes = notes ?? "";
 
     if (
@@ -229,10 +251,10 @@ export async function POST(request: Request) {
       cleanBusiness.length < 2 ||
       !/^(?:\+?8801[3-9]\d{8}|01[3-9]\d{8})$/.test(cleanPhone) ||
       !isOption(cleanPlatform, platformOptions) ||
-      !isOption(cleanLicense, licenseOptions, false) ||
+      !isOption(selectedBusinessType, businessTypeOptions) ||
+      !isOption(cleanDomainStatus, domainStatusOptions) ||
       !isOption(cleanSiteType, siteTypeOptions) ||
       !isOption(cleanBudget, budgetOptions) ||
-      !isOption(cleanTimeline, timelineOptions, false) ||
       payload.consent !== true
     ) {
       return json({ ok: false, error: "Please check the required survey fields." }, 400);
@@ -259,12 +281,15 @@ export async function POST(request: Request) {
       name: cleanName,
       phone: cleanPhone,
       business: cleanBusiness,
+      businessType: selectedBusinessType,
       platform: cleanPlatform,
-      license: cleanLicense,
+      domainStatus: cleanDomainStatus,
+      domainName: "",
+      license: "",
       social: cleanSocial,
       siteType: cleanSiteType,
       budget: cleanBudget,
-      timeline: cleanTimeline,
+      timeline: "",
       notes: cleanNotes,
     };
     const leadSelection = {
@@ -274,12 +299,12 @@ export async function POST(request: Request) {
       name: surveyLeads.name,
       phone: surveyLeads.phone,
       business: surveyLeads.business,
+      businessType: surveyLeads.businessType,
       platform: surveyLeads.platform,
-      license: surveyLeads.license,
+      domainStatus: surveyLeads.domainStatus,
       social: surveyLeads.social,
       siteType: surveyLeads.siteType,
       budget: surveyLeads.budget,
-      timeline: surveyLeads.timeline,
       notes: surveyLeads.notes,
     };
     const [insertedLead] = await db
@@ -319,12 +344,12 @@ export async function POST(request: Request) {
               name: lead.name,
               phone: lead.phone,
               business: lead.business,
+              business_type: lead.businessType,
               platform: lead.platform,
-              license: lead.license,
+              domain_status: lead.domainStatus,
               social: lead.social,
               site_type: lead.siteType,
               budget: lead.budget,
-              timeline: lead.timeline,
               notes: lead.notes,
             },
           }),
@@ -366,12 +391,12 @@ export async function POST(request: Request) {
               name: lead.name,
               phone: lead.phone,
               business: lead.business,
+              businessType: lead.businessType,
               platform: lead.platform,
-              license: lead.license,
+              domainStatus: lead.domainStatus,
               social: lead.social,
               siteType: lead.siteType,
               budget: lead.budget,
-              timeline: lead.timeline,
               notes: lead.notes,
             },
             `IR-SURVEY-${lead.id}`,

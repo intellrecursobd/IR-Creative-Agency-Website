@@ -14,7 +14,10 @@ function memoryD1() {
       name,
       phone,
       business,
+      business_type,
       platform,
+      domain_status,
+      domain_name,
       license,
       social,
       site_type,
@@ -29,7 +32,10 @@ function memoryD1() {
       name,
       phone,
       business,
+      business_type,
       platform,
+      domain_status,
+      domain_name,
       license,
       social,
       site_type,
@@ -52,12 +58,12 @@ function memoryD1() {
       lead.name,
       lead.phone,
       lead.business,
+      lead.business_type,
       lead.platform,
-      lead.license,
+      lead.domain_status,
       lead.social,
       lead.site_type,
       lead.budget,
-      lead.timeline,
       lead.notes,
     ];
   }
@@ -82,12 +88,13 @@ function memoryD1() {
                     name: lead.name,
                     phone: lead.phone,
                     business: lead.business,
+                    business_type: lead.business_type,
                     platform: lead.platform,
-                    license: lead.license,
+                    domain_status: lead.domain_status,
+                    domain_name: lead.domain_name,
                     social: lead.social,
                     site_type: lead.site_type,
                     budget: lead.budget,
-                    timeline: lead.timeline,
                     notes: lead.notes,
                   }]
                 : [],
@@ -104,12 +111,13 @@ function memoryD1() {
                     name: lead.name,
                     phone: lead.phone,
                     business: lead.business,
+                    business_type: lead.business_type,
                     platform: lead.platform,
-                    license: lead.license,
+                    domain_status: lead.domain_status,
+                    domain_name: lead.domain_name,
                     social: lead.social,
                     site_type: lead.site_type,
                     budget: lead.budget,
-                    timeline: lead.timeline,
                     notes: lead.notes,
                   }]
                 : [],
@@ -184,13 +192,13 @@ const validLead = {
   name: "নাবিলা রহমান",
   submission_id: "00000000-0000-4000-8000-000000000001",
   phone: "01712345678",
-  business: "অনলাইন পোশাকের দোকান",
+  business: "নাবিলার বুটিক",
+  business_type: "অনলাইন পোশাক / বুটিক",
   platform: "Facebook ও Instagram",
-  license: "এখনো নেই",
+  domain_status: "আমার ডোমেইন আছে",
   social: "https://instagram.com/example",
   site_type: "পণ্যের ক্যাটালগ ওয়েবসাইট",
-  budget: "৳৫,০০০–৳১০,০০০",
-  timeline: "১ মাসের মধ্যে",
+  budget: "৳২০,০০০–৳৩০,০০০",
   notes: "ক্যাটালগ ও যোগাযোগের তথ্য দরকার।",
   consent: true,
   website: "",
@@ -263,6 +271,50 @@ test("lead endpoint rejects cross-origin, wrong content type, and oversized requ
   assert.equal(oversized.status, 413);
 });
 
+test("lead endpoint validates business type, domain status, and budget", async () => {
+  const worker = await loadWorker();
+  const db = memoryD1();
+  const secret = "test-rate-limit-secret-with-at-least-32-characters";
+  const emailBinding = { async send() {} };
+  setWorkerEnv({ DB: db, LEAD_RATE_LIMIT_SECRET: secret, LEAD_EMAIL: emailBinding });
+  const env = { ASSETS: assets, DB: db, LEAD_RATE_LIMIT_SECRET: secret, LEAD_EMAIL: emailBinding };
+  try {
+    const invalidLeads = [
+      { ...validLead, business_type: "অজানা ধরন" },
+      { ...validLead, domain_status: "অজানা" },
+      { ...validLead, budget: "৳১০,০০০–৳২০,০০০" },
+    ];
+    for (const [index, lead] of invalidLeads.entries()) {
+      const response = await worker.fetch(
+        postLead({
+          ...lead,
+          submission_id: `00000000-0000-4000-8000-${String(index + 10).padStart(12, "0")}`,
+        }),
+        env,
+        ctx,
+      );
+      assert.equal(response.status, 400);
+    }
+
+    const otherBusinessType = await worker.fetch(
+      postLead({
+        ...validLead,
+        submission_id: "00000000-0000-4000-8000-000000000020",
+        business_type: "অন্যান্য",
+        domain_status: "ডোমেইন নেই—কিনতে হবে",
+      }),
+      env,
+      ctx,
+    );
+    assert.equal(otherBusinessType.status, 201);
+    assert.equal(db.leads[0].business_type, "অন্যান্য");
+    assert.equal(db.leads[0].domain_status, "ডোমেইন নেই—কিনতে হবে");
+    assert.equal(db.leads[0].domain_name, "");
+  } finally {
+    setWorkerEnv({});
+  }
+});
+
 test("valid survey lead is saved and successful submissions are rate limited", async () => {
   const worker = await loadWorker();
   const db = memoryD1();
@@ -289,6 +341,9 @@ test("valid survey lead is saved and successful submissions are rate limited", a
   assert.equal(db.leads.length, 20);
   assert.equal(db.leads[0].name, "নাবিলা রহমান");
   assert.equal(db.leads[0].phone, "01712345678");
+  assert.equal(db.leads[0].business_type, validLead.business_type);
+  assert.equal(db.leads[0].domain_status, validLead.domain_status);
+  assert.equal(db.leads[0].domain_name, "");
   assert.equal(emailNotifications.length, 20);
 });
 
@@ -316,12 +371,14 @@ test("Google Sheets sync retries idempotently after a webhook failure", async ()
   const originalFetch = globalThis.fetch;
   let attempts = 0;
   const syncedNames = [];
+  const syncedLeads = [];
   globalThis.fetch = async (_url, init) => {
     attempts += 1;
     const payload = JSON.parse(init.body);
     assert.equal(payload.source, "ir-creative-survey");
     assert.equal(payload.token, "test-webhook-token");
     syncedNames.push(payload.lead.name);
+    syncedLeads.push(payload.lead);
     return Response.json({ ok: attempts > 1 }, { status: attempts > 1 ? 200 : 503 });
   };
   try {
@@ -341,6 +398,11 @@ test("Google Sheets sync retries idempotently after a webhook failure", async ()
     assert.ok(db.leads[0].notification_sent_at);
     assert.equal(attempts, 2);
     assert.deepEqual(syncedNames, [validLead.name, validLead.name]);
+    assert.equal(syncedLeads[0].business_type, validLead.business_type);
+    assert.equal(syncedLeads[0].domain_status, validLead.domain_status);
+    assert.equal("domain_name" in syncedLeads[0], false);
+    assert.equal(syncedLeads[0].budget, validLead.budget);
+    assert.equal(syncedLeads[0].notes, validLead.notes);
     assert.equal(emailNotifications.length, 1);
   } finally {
     globalThis.fetch = originalFetch;
@@ -358,6 +420,10 @@ test("email notification failure can be retried without duplicating the lead", a
       assert.equal(message.to, "intellrecurso.bd@gmail.com");
       assert.match(message.subject, /^New website survey lead IR-SURVEY-/);
       assert.match(message.text, /01712345678/);
+      assert.match(message.text, /Business type: অনলাইন পোশাক \/ বুটিক/);
+      assert.match(message.text, /Domain status: আমার ডোমেইন আছে/);
+      assert.match(message.text, /Budget: ৳২০,০০০–৳৩০,০০০/);
+      assert.match(message.text, /Additional website requirements:\nক্যাটালগ ও যোগাযোগের তথ্য দরকার।/);
       if (attempts === 1) throw new Error("Temporary email service failure.");
     },
   };

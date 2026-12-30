@@ -64,6 +64,13 @@
       "when": 1798530639065,
       "tag": "0008_tan_mastermind",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798624727281,
+      "tag": "0009_lucky_wendell_rand",
+      "breakpoints": true
     }
   ]
 }

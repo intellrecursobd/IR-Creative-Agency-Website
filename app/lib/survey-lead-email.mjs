@@ -3,12 +3,12 @@
  *   name: string;
  *   phone: string;
  *   business: string;
+ *   businessType: string;
  *   platform: string;
- *   license: string;
+ *   domainStatus: string;
  *   social: string;
  *   siteType: string;
  *   budget: string;
- *   timeline: string;
  *   notes: string;
  * }} SurveyLeadNotificationDetails
  */
@@ -27,15 +27,15 @@ export function buildSurveyLeadNotification(lead, reference) {
       "",
       `Name: ${lead.name}`,
       `Phone: ${lead.phone}`,
-      `Business: ${lead.business}`,
+      `Business name: ${lead.business}`,
+      `Business type: ${lead.businessType}`,
       `Current platform: ${lead.platform}`,
-      `Trade license: ${lead.license || "Not provided"}`,
+      `Domain status: ${lead.domainStatus}`,
       `Social page: ${lead.social || "Not provided"}`,
       `Website type: ${lead.siteType}`,
       `Budget: ${lead.budget}`,
-      `Timeline: ${lead.timeline || "Not provided"}`,
       "",
-      "Notes:",
+      "Additional website requirements:",
       lead.notes || "Not provided",
       "",
       "View all leads in the private Google Sheet:",

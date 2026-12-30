@@ -79,6 +79,18 @@ test("public survey pages load GTM and emit a GA4 lead event", async () => {
     assert.match(html, /gtm-bootstrap\.js/);
     assert.match(html, /GTM-N8X6PVTK/);
   }
+  assert.match(surveyHtml, /YOUR BUSINESS DESERVES MORE/);
+  assert.match(surveyHtml, /class="brand" href="\/"/);
+  assert.match(surveyHtml, /FREE WEBSITE NEEDS SURVEY/);
+  assert.match(surveyHtml, /name="business_type"/);
+  assert.match(surveyHtml, /name="domain_status"/);
+  assert.match(surveyHtml, /name="budget"/);
+  assert.match(surveyHtml, /name="notes"/);
+  assert.doesNotMatch(surveyHtml, /name="(?:business_type_other|domain_name)"/);
+  assert.doesNotMatch(surveyHtml, /আপনার ব্যবসার ধরন লিখুন|আপনার ডোমেইন নাম/);
+  assert.match(surveyHtml, /রেস্টুরেন্ট \/ ক্যাফে/);
+  assert.doesNotMatch(surveyHtml, /WHY A WEBSITE\?|BUILT FOR SMALL BUSINESSES/);
+  assert.doesNotMatch(surveyHtml, /name="(?:license|timeline)"/);
   assert.match(surveyScript, /gtag\('event', 'generate_lead'\)/);
   assert.match(gtmBootstrap, /GTM-N8X6PVTK/);
 });
